@@ -1,0 +1,120 @@
+.sidebar {
+  background: #f8fafc;
+  border-right: 2px solid #e2e8f0;
+  height: calc(100vh - 88px);
+  position: fixed;
+  left: 0;
+  top: 88px;
+  transition: width 0.3s ease;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.08);
+  z-index: 100;
+}
+
+.sidebar-open {
+  width: 280px;
+}
+
+.sidebar-closed {
+  width: 60px;
+}
+
+.sidebar-toggle {
+  position: absolute;
+  top: 20px;
+  right: -15px;
+  background: #334155;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  font-size: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  z-index: 101;
+  transition: background-color 0.3s ease;
+}
+
+.sidebar-toggle:hover {
+  background: #1e293b;
+}
+
+.sidebar-content {
+  padding: 24px 20px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.sidebar-closed .sidebar-content {
+  padding: 24px 10px;
+}
+
+.sidebar-title {
+  color: #1e293b;
+  margin-bottom: 24px;
+  font-size: 18px;
+  font-weight: 600;
+  font-family: "Georgia", serif;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 12px;
+}
+
+.sidebar-closed .sidebar-title {
+  display: none;
+}
+
+.sidebar-menu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.sidebar-menu li {
+  margin-bottom: 6px;
+}
+
+.sidebar-option {
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #475569;
+  transition: all 0.3s ease;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.sidebar-option:hover {
+  background-color: #e2e8f0;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+.sidebar-option.active {
+  background-color: #334155;
+  color: white;
+  border-color: #1e293b;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-closed .sidebar-option {
+  padding: 12px 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    height: calc(100vh - 120px);
+    top: 120px;
+  }
+
+  .sidebar-open {
+    transform: translateX(0);
+  }
+}

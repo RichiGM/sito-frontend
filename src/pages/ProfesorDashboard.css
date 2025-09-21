@@ -1,0 +1,128 @@
+.dashboard {
+  min-height: 100vh;
+  background-color: #f1f5f9;
+}
+
+.dashboard-container {
+  display: flex;
+  position: relative;
+}
+
+.dashboard-content {
+  flex: 1;
+  margin-left: 280px;
+  padding: 24px;
+  padding-top: 112px;
+  transition: margin-left 0.3s ease;
+}
+
+.user-info-card {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: white;
+  border-radius: 8px;
+  padding: 28px;
+  margin-bottom: 28px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #065f46;
+}
+
+.user-info-card h2 {
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-family: "Georgia", serif;
+}
+
+.user-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.user-details p {
+  margin: 0;
+  font-size: 16px;
+}
+
+.content-section {
+  animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.content-section h2 {
+  color: #1e293b;
+  margin-bottom: 24px;
+  font-size: 28px;
+  font-family: "Georgia", serif;
+  font-weight: 600;
+}
+
+.grupo-card {
+  margin-bottom: 24px;
+}
+
+.grupo-card h3 {
+  color: #047857;
+  margin-bottom: 20px;
+  font-size: 20px;
+  font-family: "Georgia", serif;
+  font-weight: 600;
+}
+
+.alumnos-table {
+  overflow-x: auto;
+}
+
+.alumnos-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.alumnos-table th,
+.alumnos-table td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.alumnos-table th {
+  background-color: #f8fafc;
+  font-weight: 600;
+  color: #1e293b;
+  font-family: "Georgia", serif;
+}
+
+.calificacion-input {
+  width: 80px;
+  padding: 8px;
+  border: 2px solid #e5e7eb;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.calificacion-input:focus {
+  outline: none;
+  border-color: #059669;
+}
+
+@media (max-width: 768px) {
+  .dashboard-content {
+    margin-left: 0;
+    padding: 16px;
+    padding-top: 140px;
+  }
+
+  .user-details {
+    grid-template-columns: 1fr;
+  }
+}
