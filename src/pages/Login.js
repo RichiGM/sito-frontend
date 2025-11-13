@@ -20,8 +20,8 @@ const Login = ({ onLogin }) => {
   }
 
   const togglePasswordVisibility = () => {
-  setShowPassword(!showPassword)
-}
+    setShowPassword(!showPassword)
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -29,11 +29,11 @@ const Login = ({ onLogin }) => {
     // Validar campos vacíos
     if (!formData.usuario.trim() || !formData.password.trim()) {
       Swal.fire({
-        icon: 'warning',
-        title: 'Campos incompletos',
-        text: 'Por favor completa todos los campos',
-        confirmButtonColor: '#3085d6',
-        confirmButtonText: 'Entendido'
+        icon: "warning",
+        title: "Campos incompletos",
+        text: "Por favor completa todos los campos",
+        confirmButtonColor: "#071b66",
+        confirmButtonText: "Entendido",
       })
       return
     }
@@ -41,10 +41,10 @@ const Login = ({ onLogin }) => {
     setLoading(true)
 
     try {
-      const response = await fetch('http://localhost:8080/api/auth/login', {
-        method: 'POST',
+      const response = await fetch("http://localhost:8080/api/auth/login", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           usuario: formData.usuario.trim(),
@@ -56,42 +56,42 @@ const Login = ({ onLogin }) => {
 
       if (response.ok) {
         await Swal.fire({
-          icon: 'success',
-          title: '¡Bienvenido al SITO!',
+          icon: "success",
+          title: "¡Bienvenido al SITO!",
           text: `Hola ${data.usuario}, acceso concedido`,
           timer: 2000,
           showConfirmButton: false,
-          timerProgressBar: true
+          timerProgressBar: true,
         })
 
         // Guardar token en localStorage
-        localStorage.setItem('token', data.token)
-        localStorage.setItem('usuario', data.usuario)
+        localStorage.setItem("token", data.token)
+        localStorage.setItem("usuario", data.usuario)
 
         const userData = {
           role: data.rol.toLowerCase(),
           usuario: data.usuario,
-          token: data.token
+          token: data.token,
         }
 
         onLogin(userData)
       } else {
         Swal.fire({
-          icon: 'error',
-          title: 'Error de acceso',
-          text: data.error || 'Usuario o contraseña incorrectos',
-          confirmButtonColor: '#d33',
-          confirmButtonText: 'Reintentar'
+          icon: "error",
+          title: "Error de acceso",
+          text: data.error || "Usuario o contraseña incorrectos",
+          confirmButtonColor: "#071b66",
+          confirmButtonText: "Reintentar",
         })
       }
     } catch (error) {
-      console.error('Error de conexión:', error)
+      console.error("Error de conexión:", error)
       Swal.fire({
-        icon: 'error',
-        title: 'Error de conexión',
-        text: 'No se pudo conectar con el servidor. Verifica tu conexión.',
-        confirmButtonColor: '#d33',
-        confirmButtonText: 'Reintentar'
+        icon: "error",
+        title: "Error de conexión",
+        text: "No se pudo conectar con el servidor. Verifica tu conexión.",
+        confirmButtonColor: "#071b66",
+        confirmButtonText: "Reintentar",
       })
     } finally {
       setLoading(false)
@@ -100,47 +100,20 @@ const Login = ({ onLogin }) => {
 
   return (
     <div className="login-container">
-      <div className="login-background-shapes">
-        <div className="shape shape-1"></div>
-        <div className="shape shape-2"></div>
-        <div className="shape shape-3"></div>
-        <div className="shape shape-4"></div>
-      </div>
-
       <div className="login-content">
         <div className="login-left">
-          <div className="brand-section">
-            <div className="brand-logo">
-              <div className="logo-icon">
-                <div className="logo-square"></div>
-                <div className="logo-square"></div>
-                <div className="logo-square"></div>
-                <div className="logo-square"></div>
-              </div>
-              <h1>SITO</h1>
-            </div>
-            <h2>Bienvenido al Sistema</h2>
-            <p>Sistema Integral de Tecnología Organizacional</p>
-            <div className="features">
-              <div className="feature">
-                <div className="feature-icon">✓</div>
-                <span>Excelencia Académica</span>
-              </div>
-              <div className="feature">
-                <div className="feature-icon">✓</div>
-                <span>Comunidad Educativa Unida</span>
-              </div>
-              <div className="feature">
-                <div className="feature-icon">✓</div>
-                <span>Formación Integral del Estudiante</span>
-              </div>
-            </div>
-          </div>
+          <div 
+            className="image-placeholder"
+            style={{ backgroundImage: `url(${process.env.PUBLIC_URL}/utl-image.webp)` }}
+          ></div>
         </div>
 
         <div className="login-right">
-          <div className="login-form-container">
+          <div clasName="login-form-container">
             <div className="form-header">
+              <div className="brand-logo">
+                <h1>SITO</h1>
+              </div>
               <h3>Iniciar Sesión</h3>
               <p>Accede a tu cuenta institucional</p>
             </div>
@@ -171,6 +144,7 @@ const Login = ({ onLogin }) => {
                     className="password-toggle-btn"
                     onClick={togglePasswordVisibility}
                     disabled={loading}
+                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                   >
                     {showPassword ? (
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -188,8 +162,8 @@ const Login = ({ onLogin }) => {
               </div>
 
               <button type="submit" className="login-btn" disabled={loading}>
-                <span>{loading ? 'Verificando...' : 'Iniciar Sesión'}</span>
-                <div className="btn-arrow">{loading ? '⏳' : '→'}</div>
+                <span>{loading ? "Verificando..." : "Iniciar Sesión"}</span>
+                <div className="btn-arrow">{loading ? "⏳" : "→"}</div>
               </button>
             </form>
           </div>

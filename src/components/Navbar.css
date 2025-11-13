@@ -1,14 +1,27 @@
+/* ============================================
+   NAVBAR - Paleta UTL
+   ============================================ */
+:root {
+  --utl-light: #e7eged;
+  --utl-dark: #071b66;
+  --utl-accent: #08af8d;
+  --utl-white: #ffffff;
+  --utl-gray-100: #f8f9fa;
+  --shadow-md: 0 4px 16px rgba(7, 27, 102, 0.12);
+  --transition-base: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .navbar {
-  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--utl-dark) 0%, var(--utl-accent) 100%);
+  color: var(--utl-white);
   padding: 16px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-md);
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 1000;
-  border-bottom: 3px solid #0f172a;
+  border-bottom: 3px solid rgba(8, 175, 141, 0.3);
 }
 
 .navbar-container {
@@ -23,20 +36,21 @@
 .navbar-brand h2 {
   margin: 0;
   font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  font-family: "Georgia", serif;
-  color: #f8fafc;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-family: "Poppins", "Georgia", serif;
+  color: var(--utl-white);
 }
 
 .navbar-subtitle {
   font-size: 11px;
-  opacity: 0.85;
+  opacity: 0.9;
   display: block;
   margin-top: 2px;
   font-weight: 400;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  font-family: "Inter", sans-serif;
 }
 
 .navbar-user {
@@ -48,10 +62,17 @@
 .user-info {
   font-size: 14px;
   font-weight: 500;
-  background: rgba(255, 255, 255, 0.1);
+  font-family: "Inter", sans-serif;
+  background: rgba(255, 255, 255, 0.15);
   padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transition: var(--transition-base);
+}
+
+.user-info:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 768px) {

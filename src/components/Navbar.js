@@ -10,7 +10,7 @@ const Navbar = ({ user, onLogout }) => {
         </div>
         <div className="navbar-user">
           <span className="user-info">
-            {user.nombre} - {user.role.replace("-", " ").toUpperCase()}
+            {user.usuario} - {user.role.replace("-", " ").toUpperCase()}
           </span>
           <button className="btn btn-danger" onClick={onLogout}>
             Cerrar Sesión

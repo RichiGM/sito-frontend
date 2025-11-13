@@ -1,6 +1,24 @@
+/* ============================================
+   DIRECTOR DASHBOARD - Paleta UTL
+   ============================================ */
+:root {
+  --utl-light: #e7eged;
+  --utl-dark: #071b66;
+  --utl-accent: #08af8d;
+  --utl-white: #ffffff;
+  --utl-gray-100: #f8f9fa;
+  --utl-gray-200: #e9ecef;
+  --utl-gray-300: #dee2e6;
+  --utl-gray-600: #6c757d;
+  --utl-gray-800: #343a40;
+  --shadow-sm: 0 2px 8px rgba(7, 27, 102, 0.08);
+  --shadow-md: 0 4px 16px rgba(7, 27, 102, 0.12);
+  --transition-base: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .dashboard {
   min-height: 100vh;
-  background-color: #f1f5f9;
+  background-color: var(--utl-gray-100);
 }
 
 .dashboard-container {
@@ -17,19 +35,21 @@
 }
 
 .user-info-card {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
-  color: white;
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--utl-dark) 0%, var(--utl-accent) 100%);
+  color: var(--utl-white);
+  border-radius: 12px;
   padding: 28px;
   margin-bottom: 28px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 1px solid #5b21b6;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(8, 175, 141, 0.2);
 }
 
 .user-info-card h2 {
   margin-bottom: 20px;
   font-size: 24px;
-  font-family: "Georgia", serif;
+  font-family: "Poppins", "Georgia", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .user-details {
@@ -41,6 +61,7 @@
 .user-details p {
   margin: 0;
   font-size: 16px;
+  font-family: "Inter", sans-serif;
 }
 
 .content-section {
@@ -52,6 +73,7 @@
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -59,38 +81,44 @@
 }
 
 .content-section h2 {
-  color: #1e293b;
+  color: var(--utl-dark);
   margin-bottom: 24px;
   font-size: 28px;
-  font-family: "Georgia", serif;
-  font-weight: 600;
+  font-family: "Poppins", "Georgia", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .content-section p {
   margin: 4px 0;
+  font-family: "Inter", sans-serif;
 }
 
 .item-card {
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  background: var(--utl-white);
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
   padding: 16px;
   margin-bottom: 12px;
-  transition: all 0.3s ease;
+  transition: var(--transition-base);
+  box-shadow: var(--shadow-sm);
 }
 
 .item-card:hover {
-  background: #f3f4f6;
+  background: var(--utl-gray-100);
   transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .item-card p {
   margin: 4px 0;
+  font-family: "Inter", sans-serif;
 }
 
 .item-subtitle {
-  color: #6b7280;
+  color: var(--utl-gray-600);
   font-size: 14px;
+  font-family: "Inter", sans-serif;
 }
 
 .alumnos-grid {
@@ -99,10 +127,10 @@
   gap: 12px;
   max-height: 200px;
   overflow-y: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
   padding: 16px;
-  background: #f9fafb;
+  background: var(--utl-gray-100);
 }
 
 .alumno-checkbox {
@@ -111,16 +139,18 @@
   gap: 8px;
   cursor: pointer;
   padding: 8px;
-  border-radius: 6px;
-  transition: background-color 0.3s ease;
+  border-radius: 8px;
+  transition: var(--transition-base);
+  font-family: "Inter", sans-serif;
 }
 
 .alumno-checkbox:hover {
-  background-color: #e5e7eb;
+  background-color: var(--utl-gray-200);
 }
 
 .alumno-checkbox input[type="checkbox"] {
   margin: 0;
+  accent-color: var(--utl-accent);
 }
 
 @media (max-width: 768px) {
@@ -137,4 +167,335 @@
   .alumnos-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ===== Gestionar Grupos ===== */
+.grupo-card {
+  background: var(--utl-white);
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  transition: var(--transition-base);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.grupo-card:hover {
+  background: var(--utl-gray-100);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.grupo-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.grupo-card-header h4 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--utl-dark);
+  font-family: "Poppins", sans-serif;
+  font-weight: 600;
+}
+
+.grupo-card-subtitle {
+  font-size: 14px;
+  color: var(--utl-gray-600);
+  margin-top: 4px;
+  font-family: "Inter", sans-serif;
+}
+
+.grupo-card-content {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--utl-gray-200);
+  animation: fadeIn 0.3s ease;
+}
+
+.grupo-card-content p {
+  margin: 4px 0;
+  font-family: "Inter", sans-serif;
+}
+
+/* ===== Selección de profesor ===== */
+.selectable-list {
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  background: var(--utl-gray-100);
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.selectable {
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: var(--transition-base);
+  font-family: "Inter", sans-serif;
+}
+
+.selectable:hover {
+  background: var(--utl-gray-200);
+}
+
+.selectable.selected {
+  background: linear-gradient(135deg, var(--utl-dark) 0%, var(--utl-accent) 100%);
+  color: var(--utl-white);
+  font-weight: 600;
+}
+
+/* ===== Selección de alumnos ===== */
+.chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  background: var(--utl-gray-100);
+}
+
+.chip {
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: var(--utl-gray-200);
+  color: var(--utl-gray-800);
+  cursor: pointer;
+  font-size: 14px;
+  font-family: "Inter", sans-serif;
+  transition: var(--transition-base);
+  border: 1px solid var(--utl-gray-300);
+}
+
+.chip:hover {
+  background: var(--utl-gray-300);
+  transform: translateY(-1px);
+}
+
+.chip.chip-on {
+  background: linear-gradient(135deg, var(--utl-dark) 0%, var(--utl-accent) 100%);
+  color: var(--utl-white);
+  font-weight: 600;
+  border: 1px solid var(--utl-accent);
+}
+
+/* ==== GRUPOS ==== */
+.grupo-card {
+  background: var(--utl-white);
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: var(--transition-base);
+}
+
+.grupo-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.grupo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  cursor: pointer;
+  background: linear-gradient(90deg, rgba(7, 27, 102, 0.05), rgba(8, 175, 141, 0.05));
+}
+
+.grupo-header strong {
+  font-size: 18px;
+  color: var(--utl-dark);
+  font-family: "Poppins", sans-serif;
+}
+
+.grupo-subtitle {
+  color: var(--utl-gray-600);
+  font-size: 14px;
+  margin-left: 8px;
+  font-family: "Inter", sans-serif;
+}
+
+.grupo-detalle {
+  padding: 16px 24px;
+  background: var(--utl-gray-100);
+  border-top: 1px solid var(--utl-gray-200);
+  animation: fadeIn 0.3s ease-in;
+}
+
+.grupo-profesor {
+  font-weight: 600;
+  color: var(--utl-gray-800);
+  margin-bottom: 10px;
+  font-family: "Inter", sans-serif;
+}
+
+.grupo-alumnos ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.grupo-alumnos li {
+  padding: 6px 0;
+  font-size: 15px;
+  border-bottom: 1px dashed var(--utl-gray-200);
+  font-family: "Inter", sans-serif;
+}
+
+.grupo-alumnos li:last-child {
+  border-bottom: none;
+}
+
+.alumno-matricula {
+  color: var(--utl-gray-600);
+  font-size: 13px;
+  margin-left: 6px;
+  font-family: "Inter", sans-serif;
+}
+
+/* Meta filas en detalle */
+.grupo-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--utl-gray-600);
+  background: rgba(7, 27, 102, 0.08);
+  border: 1px solid var(--utl-gray-200);
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-family: "Inter", sans-serif;
+}
+
+.meta-value {
+  color: var(--utl-dark);
+  font-family: "Inter", sans-serif;
+}
+
+/* Pills de alumnos en detalle */
+.pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.pill {
+  background: var(--utl-white);
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 14px;
+  color: var(--utl-gray-800);
+  font-family: "Inter", sans-serif;
+}
+
+.pill-sub {
+  color: var(--utl-gray-600);
+  margin-left: 4px;
+  font-size: 12px;
+  font-family: "Inter", sans-serif;
+}
+
+/* Tiles de profesores */
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--utl-gray-100);
+}
+
+.tile {
+  background: var(--utl-white);
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  transition: var(--transition-base);
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.tile-on {
+  border-color: var(--utl-accent);
+  box-shadow: 0 0 0 3px rgba(8, 175, 141, 0.2);
+  background: rgba(8, 175, 141, 0.05);
+}
+
+.tile-title {
+  font-weight: 600;
+  color: var(--utl-dark);
+  font-family: "Poppins", sans-serif;
+}
+
+.tile-sub {
+  font-size: 12px;
+  color: var(--utl-gray-600);
+  font-family: "Inter", sans-serif;
+}
+
+/* Chips de alumnos en edición */
+.chiplist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--utl-gray-200);
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--utl-gray-100);
+}
+
+.chip2 {
+  border: 1px solid var(--utl-gray-300);
+  background: var(--utl-white);
+  color: var(--utl-gray-800);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: var(--transition-base);
+  font-family: "Inter", sans-serif;
+}
+
+.chip2:hover {
+  background: var(--utl-gray-100);
+  transform: translateY(-1px);
+}
+
+.chip2-on {
+  border-color: var(--utl-accent);
+  background: rgba(8, 175, 141, 0.1);
+  color: var(--utl-dark);
+  font-weight: 600;
+}
+
+.chip2-sub {
+  color: var(--utl-gray-600);
+  font-size: 12px;
+  margin-left: 4px;
+  font-family: "Inter", sans-serif;
 }

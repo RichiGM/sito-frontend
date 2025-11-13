@@ -1,6 +1,23 @@
+/* ============================================
+   PROFESOR DASHBOARD - Paleta UTL
+   ============================================ */
+:root {
+  --utl-light: #e7eged;
+  --utl-dark: #071b66;
+  --utl-accent: #08af8d;
+  --utl-white: #ffffff;
+  --utl-gray-100: #f8f9fa;
+  --utl-gray-200: #e9ecef;
+  --utl-gray-600: #6c757d;
+  --utl-gray-800: #343a40;
+  --shadow-sm: 0 2px 8px rgba(7, 27, 102, 0.08);
+  --shadow-md: 0 4px 16px rgba(7, 27, 102, 0.12);
+  --transition-base: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .dashboard {
   min-height: 100vh;
-  background-color: #f1f5f9;
+  background-color: var(--utl-gray-100);
 }
 
 .dashboard-container {
@@ -17,19 +34,21 @@
 }
 
 .user-info-card {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%);
-  color: white;
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--utl-accent) 0%, #06a079 100%);
+  color: var(--utl-white);
+  border-radius: 12px;
   padding: 28px;
   margin-bottom: 28px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 1px solid #065f46;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(8, 175, 141, 0.3);
 }
 
 .user-info-card h2 {
   margin-bottom: 20px;
   font-size: 24px;
-  font-family: "Georgia", serif;
+  font-family: "Poppins", "Georgia", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .user-details {
@@ -41,6 +60,7 @@
 .user-details p {
   margin: 0;
   font-size: 16px;
+  font-family: "Inter", sans-serif;
 }
 
 .content-section {
@@ -59,11 +79,12 @@
 }
 
 .content-section h2 {
-  color: #1e293b;
+  color: var(--utl-dark);
   margin-bottom: 24px;
   font-size: 28px;
-  font-family: "Georgia", serif;
-  font-weight: 600;
+  font-family: "Poppins", "Georgia", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .grupo-card {
@@ -71,15 +92,19 @@
 }
 
 .grupo-card h3 {
-  color: #047857;
+  color: var(--utl-accent);
   margin-bottom: 20px;
   font-size: 20px;
-  font-family: "Georgia", serif;
+  font-family: "Poppins", "Georgia", serif;
   font-weight: 600;
 }
 
 .alumnos-table {
   overflow-x: auto;
+  background: var(--utl-white);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--utl-gray-200);
 }
 
 .alumnos-table table {
@@ -91,28 +116,32 @@
 .alumnos-table td {
   padding: 12px;
   text-align: left;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--utl-gray-200);
+  font-family: "Inter", sans-serif;
 }
 
 .alumnos-table th {
-  background-color: #f8fafc;
+  background-color: var(--utl-gray-100);
   font-weight: 600;
-  color: #1e293b;
-  font-family: "Georgia", serif;
+  color: var(--utl-dark);
+  font-family: "Poppins", "Georgia", serif;
 }
 
 .calificacion-input {
   width: 80px;
   padding: 8px;
-  border: 2px solid #e5e7eb;
-  border-radius: 6px;
+  border: 2px solid var(--utl-gray-200);
+  border-radius: 8px;
   text-align: center;
   font-weight: 600;
+  font-family: "Inter", sans-serif;
+  transition: var(--transition-base);
 }
 
 .calificacion-input:focus {
   outline: none;
-  border-color: #059669;
+  border-color: var(--utl-accent);
+  box-shadow: 0 0 0 4px rgba(8, 175, 141, 0.1);
 }
 
 @media (max-width: 768px) {

@@ -1,6 +1,23 @@
+/* ============================================
+   ALUMNO DASHBOARD - Paleta UTL
+   ============================================ */
+:root {
+  --utl-light: #e7eged;
+  --utl-dark: #071b66;
+  --utl-accent: #08af8d;
+  --utl-white: #ffffff;
+  --utl-gray-100: #f8f9fa;
+  --utl-gray-200: #e9ecef;
+  --utl-gray-600: #6c757d;
+  --utl-gray-800: #343a40;
+  --shadow-sm: 0 2px 8px rgba(7, 27, 102, 0.08);
+  --shadow-md: 0 4px 16px rgba(7, 27, 102, 0.12);
+  --transition-base: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .dashboard {
   min-height: 100vh;
-  background-color: #f1f5f9;
+  background-color: var(--utl-gray-100);
 }
 
 .dashboard-container {
@@ -17,19 +34,21 @@
 }
 
 .user-info-card {
-  background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
-  color: white;
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--utl-dark) 0%, #0a2280 100%);
+  color: var(--utl-white);
+  border-radius: 12px;
   padding: 28px;
   margin-bottom: 28px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 1px solid #0f172a;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(7, 27, 102, 0.2);
 }
 
 .user-info-card h2 {
   margin-bottom: 20px;
   font-size: 24px;
-  font-family: "Georgia", serif;
+  font-family: "Poppins", "Georgia", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .user-details {
@@ -41,6 +60,7 @@
 .user-details p {
   margin: 0;
   font-size: 16px;
+  font-family: "Inter", sans-serif;
 }
 
 .content-section {
@@ -59,19 +79,20 @@
 }
 
 .content-section h2 {
-  color: #1e293b;
+  color: var(--utl-dark);
   margin-bottom: 24px;
   font-size: 28px;
-  font-family: "Georgia", serif;
-  font-weight: 600;
+  font-family: "Poppins", "Georgia", serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .calificaciones-table {
-  background: white;
-  border-radius: 8px;
+  background: var(--utl-white);
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e2e8f0;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--utl-gray-200);
 }
 
 .calificaciones-table table {
@@ -83,31 +104,35 @@
 .calificaciones-table td {
   padding: 16px;
   text-align: left;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--utl-gray-200);
+  font-family: "Inter", sans-serif;
 }
 
 .calificaciones-table th {
-  background-color: #f8fafc;
+  background-color: var(--utl-gray-100);
   font-weight: 600;
-  color: #1e293b;
-  font-family: "Georgia", serif;
+  color: var(--utl-dark);
+  font-family: "Poppins", "Georgia", serif;
 }
 
 .calificacion {
   font-weight: 700;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: 8px;
   text-align: center;
+  font-family: "Inter", sans-serif;
 }
 
 .calificacion.aprobado {
-  background-color: #d1fae5;
+  background-color: rgba(8, 175, 141, 0.15);
   color: #065f46;
+  border: 1px solid var(--utl-accent);
 }
 
 .calificacion.reprobado {
   background-color: #fee2e2;
   color: #991b1b;
+  border: 1px solid #f87171;
 }
 
 @media (max-width: 768px) {
