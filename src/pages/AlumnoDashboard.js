@@ -1,145 +1,198 @@
-import { useState, useEffect } from "react"
-import Navbar from "../components/Navbar"
-import Sidebar from "../components/Sidebar"
-import "./AlumnoDashboard.css"
+import { useState, useEffect } from "react";
+import Navbar from "../components/Navbar";
+import Sidebar from "../components/Sidebar";
+import Swal from 'sweetalert2';
+import "./AlumnoDashboard.css";
 
 const AlumnoDashboard = ({ user, onLogout }) => {
-  const [activeOption, setActiveOption] = useState("Ver Grupos")
-  const [grupos, setGrupos] = useState([])
-  const [calificaciones, setCalificaciones] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
+  const [activeOption, setActiveOption] = useState("Ver Grupos");
+  const [grupos, setGrupos] = useState([]);
+  const [calificaciones, setCalificaciones] = useState([]);
+  const [alumnoInfo, setAlumnoInfo] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const API_BASE = "http://localhost:8080/api/alumnos"
-  const sidebarOptions = ["Ver Grupos", "Ver Calificaciones", "Cambiar Contraseña"]
+  const API_BASE = "http://localhost:8080/api";
+  const sidebarOptions = ["Ver Grupos", "Ver Calificaciones", "Cambiar Contraseña"];
 
-  // Obtener grupos del alumno
+  const getAuthHeaders = () => ({
+    "Authorization": `Bearer ${localStorage.getItem("token")}`,
+    "Content-Type": "application/json"
+  });
+
+  const fetchAlumnoInfo = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/alumno/info`, {
+        headers: getAuthHeaders()
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      setAlumnoInfo(data);
+    } catch (err) {
+      console.error("Error fetching alumno info:", err);
+      setAlumnoInfo({
+        matricula: user.matricula || "N/A",
+        nombreCompleto: user.usuario || "N/A",
+        carrera: "N/A"
+      });
+    }
+  };
+
   const fetchGrupos = async () => {
-    if (!user?.id) {
-      setError("No se pudo identificar al alumno")
-      return
-    }
-    
-    setLoading(true)
-    setError("")
+    setLoading(true);
     try {
-      console.log("🔍 Buscando grupos para alumno ID:", user.id)
-      const response = await fetch(`${API_BASE}/${user.id}/grupos`)
-      
-      if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`)
-      }
-      
-      const data = await response.json()
-      console.log("📊 Grupos recibidos:", data)
-      setGrupos(Array.isArray(data) ? data : [])
-    } catch (err) {
-      setError(`No se pudieron cargar los grupos: ${err.message}`)
-      console.error("❌ Error fetching grupos:", err)
-    } finally {
-      setLoading(false)
-    }
-  }
+      const response = await fetch(`${API_BASE}/alumno/grupos`, {
+        headers: getAuthHeaders()
+      });
 
-  // Obtener calificaciones del alumno
-  const fetchCalificaciones = async () => {
-    if (!user?.id) {
-      setError("No se pudo identificar al alumno")
-      return
-    }
-    
-    setLoading(true)
-    setError("")
-    try {
-      console.log("🔍 Buscando calificaciones para alumno ID:", user.id)
-      const response = await fetch(`${API_BASE}/${user.id}/calificaciones`)
-      
       if (!response.ok) {
-        throw new Error(`Error ${response.status}: ${response.statusText}`)
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Error ${response.status}: ${response.statusText}`);
       }
-      
-      const data = await response.json()
-      console.log("📊 Calificaciones recibidas:", data)
-      setCalificaciones(Array.isArray(data) ? data : [])
+
+      const data = await response.json();
+      setGrupos(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(`No se pudieron cargar las calificaciones: ${err.message}`)
-      console.error("❌ Error fetching calificaciones:", err)
+      console.error("Error fetching grupos:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar grupos',
+        text: err.message,
+        confirmButtonText: 'Reintentar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          fetchGrupos();
+        }
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
-  
-const handleCambiarPassword = async (e) => {
-  e.preventDefault()
-  
-  if (!user?.id) {
-    setError("No se pudo identificar al alumno")
-    return
-  }
-  
-  const formData = new FormData(e.target)
-  const nuevaPassword = formData.get("nuevaPassword")
-  const confirmPassword = formData.get("confirmPassword")
-  
-  // Validar contraseñas
-  if (nuevaPassword !== confirmPassword) {
-    setError("Las contraseñas no coinciden")
-    return
-  }
-  
-  if (nuevaPassword.length < 6) {
-    setError("La contraseña debe tener al menos 6 caracteres")
-    return
-  }
-  
-  setLoading(true)
-  setError("")
-  try {
-    const response = await fetch(`http://localhost:8080/api/auth/cambiar-contrasena`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        usuario: user.usuario,
-        nuevaContrasena: nuevaPassword  // ← Cambio importante aquí
-      })
-    })
-    
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.message || `Error ${response.status}`)
+  };
+
+  const fetchCalificaciones = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/alumno/calificaciones`, {
+        headers: getAuthHeaders()
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Error ${response.status}: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      setCalificaciones(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Error fetching calificaciones:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar calificaciones',
+        text: err.message,
+        confirmButtonText: 'Reintentar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          fetchCalificaciones();
+        }
+      });
+    } finally {
+      setLoading(false);
     }
-    
-    // Limpiar formulario y mostrar éxito
-    e.target.reset()
-    setError("")
-    
-    alert("✅ Contraseña actualizada correctamente")
-    
-  } catch (err) {
-    setError(`Error al cambiar la contraseña: ${err.message}`)
-    console.error("❌ Error changing password:", err)
-  } finally {
-    setLoading(false)
-  }
-}
-  // Cargar datos cuando cambie la opción activa
+  };
+
+  const handleCambiarPassword = async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const contrasenaActual = formData.get("contrasenaActual");
+    const nuevaPassword = formData.get("nuevaPassword");
+    const confirmPassword = formData.get("confirmPassword");
+
+    if (nuevaPassword !== confirmPassword) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Las contraseñas no coinciden',
+        text: 'Por favor verifica que ambas contraseñas sean iguales'
+      });
+      return;
+    }
+
+    if (nuevaPassword.length < 6) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Contraseña muy corta',
+        text: 'La contraseña debe tener al menos 6 caracteres'
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_BASE}/auth/cambiar-contrasena`, {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          usuario: user.usuario,
+          contrasenaActual,
+          nuevaContrasena: nuevaPassword
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Error ${response.status}`);
+      }
+
+      e.target.reset();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Contraseña actualizada',
+        text: 'Tu contraseña ha sido cambiada exitosamente',
+        timer: 2000,
+        showConfirmButton: false
+      });
+
+    } catch (err) {
+      console.error("Error changing password:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cambiar contraseña',
+        text: err.message
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    console.log("🔄 Opción activa cambiada a:", activeOption)
-    console.log("👤 Datos del usuario:", user)
-    
+    const initData = async () => {
+      await fetchAlumnoInfo();
+      if (activeOption === "Ver Grupos") {
+        await fetchGrupos();
+      }
+    };
+
+    const timeoutId = setTimeout(() => {
+      initData();
+    }, 100);
+
+    return () => clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
     if (activeOption === "Ver Grupos") {
-      fetchGrupos()
+      fetchGrupos();
     } else if (activeOption === "Ver Calificaciones") {
-      fetchCalificaciones()
+      fetchCalificaciones();
     } else {
-      // Limpiar datos cuando no se necesiten
-      setGrupos([])
-      setCalificaciones([])
-      setError("")
+      setGrupos([]);
+      setCalificaciones([]);
     }
-  }, [activeOption, user?.id])
+  }, [activeOption]);
 
   const renderContent = () => {
     if (loading) {
@@ -150,23 +203,7 @@ const handleCambiarPassword = async (e) => {
             <p>Cargando {activeOption.toLowerCase()}...</p>
           </div>
         </div>
-      )
-    }
-
-    if (error) {
-      return (
-        <div className="content-section">
-          <div className="error-message">
-            <span>⚠️ {error}</span>
-            <button 
-              className="retry-btn" 
-              onClick={activeOption === "Ver Grupos" ? fetchGrupos : fetchCalificaciones}
-            >
-              Reintentar
-            </button>
-          </div>
-        </div>
-      )
+      );
     }
 
     switch (activeOption) {
@@ -179,7 +216,7 @@ const handleCambiarPassword = async (e) => {
                 🔄
               </button>
             </div>
-            
+
             {grupos.length === 0 ? (
               <div className="empty-state">
                 <p>📚 No tienes grupos asignados</p>
@@ -188,19 +225,16 @@ const handleCambiarPassword = async (e) => {
             ) : (
               <div className="grid grid-2">
                 {grupos.map((grupo, index) => (
-                  <div key={index} className="card group-card">
-                    <h3>{grupo.nombre || "Sin nombre"}</h3>
-                    <p><strong>Profesor:</strong> {grupo.profesor || "No asignado"}</p>
-                    <p><strong>Período:</strong> {grupo.periodo || "No especificado"}</p>
-                    {grupo.matricula && (
-                      <p><strong>Matrícula:</strong> {grupo.matricula}</p>
-                    )}
+                  <div key={grupo.grupoId || index} className="card group-card">
+                    <h3>{grupo.nombreGrupo || "Sin nombre"}</h3>
+                    <p><strong>Carrera:</strong> {grupo.carrera || "No especificada"}</p>
+                    <p><strong>Profesor:</strong> {grupo.profesorMatricula || "No asignado"}</p>
                   </div>
                 ))}
               </div>
             )}
           </div>
-        )
+        );
 
       case "Ver Calificaciones":
         return (
@@ -211,7 +245,7 @@ const handleCambiarPassword = async (e) => {
                 🔄
               </button>
             </div>
-            
+
             {calificaciones.length === 0 ? (
               <div className="empty-state">
                 <p>📊 No tienes calificaciones registradas</p>
@@ -222,21 +256,19 @@ const handleCambiarPassword = async (e) => {
                 <table>
                   <thead>
                     <tr>
-                      <th>Materia</th>
+                      <th>Inscripción ID</th>
                       <th>Calificación</th>
-                      <th>Profesor</th>
-                      {calificaciones.some(cal => cal.matricula) && <th>Matrícula</th>}
+                      <th>Fecha</th>
                     </tr>
                   </thead>
                   <tbody>
                     {calificaciones.map((cal, index) => (
-                      <tr key={index}>
-                        <td>{cal.materia || "Sin especificar"}</td>
-                        <td className={`calificacion ${cal.calificacion >= 80 ? "aprobado" : "reprobado"}`}>
+                      <tr key={cal.calificacionId || index}>
+                        <td>{cal.inscripcionId || "N/A"}</td>
+                        <td className={`calificacion ${cal.calificacion >= 70 ? "aprobado" : "reprobado"}`}>
                           {cal.calificacion || "N/A"}
                         </td>
-                        <td>{cal.profesor || "No asignado"}</td>
-                        {cal.matricula && <td>{cal.matricula}</td>}
+                        <td>{cal.fechaRegistro ? new Date(cal.fechaRegistro).toLocaleDateString('es-MX') : "N/A"}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -244,7 +276,7 @@ const handleCambiarPassword = async (e) => {
               </div>
             )}
           </div>
-        )
+        );
 
       case "Cambiar Contraseña":
         return (
@@ -253,12 +285,24 @@ const handleCambiarPassword = async (e) => {
             <div className="card" style={{ maxWidth: "500px" }}>
               <form onSubmit={handleCambiarPassword}>
                 <div className="form-group">
+                  <label className="form-label">Contraseña Actual</label>
+                  <input
+                    type="password"
+                    name="contrasenaActual"
+                    className="form-input"
+                    required
+                    minLength="6"
+                    placeholder="Ingresa tu contraseña actual"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="form-group">
                   <label className="form-label">Nueva Contraseña</label>
-                  <input 
-                    type="password" 
+                  <input
+                    type="password"
                     name="nuevaPassword"
-                    className="form-input" 
-                    required 
+                    className="form-input"
+                    required
                     minLength="6"
                     placeholder="Mínimo 6 caracteres"
                     disabled={loading}
@@ -266,35 +310,29 @@ const handleCambiarPassword = async (e) => {
                 </div>
                 <div className="form-group">
                   <label className="form-label">Confirmar Nueva Contraseña</label>
-                  <input 
-                    type="password" 
+                  <input
+                    type="password"
                     name="confirmPassword"
-                    className="form-input" 
-                    required 
+                    className="form-input"
+                    required
                     minLength="6"
                     placeholder="Repite la contraseña"
                     disabled={loading}
                   />
                 </div>
-                
-                {error && activeOption === "Cambiar Contraseña" && (
-                  <div className="error-message" style={{marginBottom: '15px'}}>
-                    {error}
-                  </div>
-                )}
-                
-                <button 
-                  type="submit" 
-                  className="btn btn-primary" 
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
                   disabled={loading}
-                  style={{width: '100%'}}
+                  style={{ width: '100%' }}
                 >
                   {loading ? "🔄 Actualizando..." : "✅ Actualizar Contraseña"}
                 </button>
               </form>
             </div>
           </div>
-        )
+        );
 
       default:
         return (
@@ -302,11 +340,10 @@ const handleCambiarPassword = async (e) => {
             <h2>Bienvenido al Dashboard</h2>
             <p>Selecciona una opción del menú para comenzar</p>
           </div>
-        )
+        );
     }
-  }
+  };
 
-  // Verificar que user tenga los datos necesarios
   if (!user) {
     return (
       <div className="dashboard">
@@ -315,34 +352,33 @@ const handleCambiarPassword = async (e) => {
           <button onClick={onLogout}>Volver al Login</button>
         </div>
       </div>
-    )
+    );
   }
 
   return (
     <div className="dashboard">
       <Navbar user={user} onLogout={onLogout} />
       <div className="dashboard-container">
-        <Sidebar 
-          options={sidebarOptions} 
-          activeOption={activeOption} 
-          onOptionSelect={setActiveOption} 
+        <Sidebar
+          options={sidebarOptions}
+          activeOption={activeOption}
+          onOptionSelect={setActiveOption}
         />
         <div className="dashboard-content">
           <div className="user-info-card">
             <h2>Información del Alumno</h2>
             <div className="user-details">
-              <p><strong>ID:</strong> {user.id || "No disponible"}</p>
-              <p><strong>Matrícula:</strong> {user.matricula || "No disponible"}</p>
-              <p><strong>Nombre:</strong> {user.nombre || user.usuario || "No disponible"}</p>
-              <p><strong>Carrera:</strong> {user.carrera || "No disponible"}</p>
+              <p><strong>Matrícula:</strong> {alumnoInfo?.matricula || "Cargando..."}</p>
+              <p><strong>Nombre:</strong> {alumnoInfo?.nombreCompleto || user.usuario || "Cargando..."}</p>
+              <p><strong>Carrera:</strong> {alumnoInfo?.carrera || "Cargando..."}</p>
               <p><strong>Usuario:</strong> {user.usuario || "No disponible"}</p>
-            </div>  
+            </div>
           </div>
           {renderContent()}
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AlumnoDashboard
+export default AlumnoDashboard;

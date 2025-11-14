@@ -5,23 +5,31 @@ import FormInput from "../components/FormInput";
 import "./ServiciosEscolaresDashboard.css";
 import Swal from 'sweetalert2';
 
-const API = "http://10.16.3.152:3001";
+const API = "http://localhost:8080/api";
 
 const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
-  // Sidebar
   const [activeOption, setActiveOption] = useState("Alumnos");
   const sidebarOptions = ["Alumnos", "Registrar Grupos", "Gestionar Grupos"];
 
-  const fetchJSON = useCallback(async (url, opts) => {
-    const r = await fetch(url, opts);
+  const fetchJSON = useCallback(async (url, opts = {}) => {
+    const token = localStorage.getItem("token");
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...opts.headers,
+    };
+    const r = await fetch(url, { ...opts, headers });
     const t = await r.text();
     let data;
-    try { data = JSON.parse(t || "null"); } catch { throw new Error(t); }
-    if (!r.ok) throw new Error(data?.error || r.statusText);
+    try {
+      data = t ? JSON.parse(t) : null;
+    } catch {
+      throw new Error(t);
+    }
+    if (!r.ok) throw new Error(data?.error || data?.message || r.statusText);
     return data;
   }, []);
 
-  // ===== catálogo carreras =====
   const carreras = [
     { value: "ISC", label: "ISC" },
     { value: "IC", label: "IC" },
@@ -29,15 +37,26 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
     { value: "IEL", label: "IEL" },
   ];
 
-  // ===== ALUMNOS =====
-  const [alumnoForm, setAlumnoForm] = useState({ id: null, matricula: "", nombre: "", carrera: "", contrasena: "" });
+  const [alumnoForm, setAlumnoForm] = useState({
+    matricula: "",
+    usuario: "",
+    nombre: "",
+    carrera: "",
+    contrasena: ""
+  });
   const [alumnos, setAlumnos] = useState([]);
   const [alumnoQuery, setAlumnoQuery] = useState("");
   const alumnoOriginalRef = useRef(null);
 
   const cargarAlumnos = useCallback(async (q = "") => {
-    const url = q ? `${API}/alumnos?q=${encodeURIComponent(q)}` : `${API}/alumnos`;
-    setAlumnos(await fetchJSON(url));
+    try {
+      const url = q ? `${API}/servicios/alumnos?q=${encodeURIComponent(q)}` : `${API}/servicios/alumnos`;
+      const data = await fetchJSON(url);
+      setAlumnos(data || []);
+    } catch (error) {
+      console.error("Error cargando alumnos:", error);
+      setAlumnos([]);
+    }
   }, [fetchJSON]);
 
   useEffect(() => { cargarAlumnos(); }, [cargarAlumnos]);
@@ -50,7 +69,7 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
     setAlumnoForm((s) => ({ ...s, [f]: e.target.value }));
 
   const limpiarAlumnoForm = () => {
-    setAlumnoForm({ id: null, matricula: "", nombre: "", carrera: "", contrasena: "" });
+    setAlumnoForm({ matricula: "", usuario: "", nombre: "", carrera: "", contrasena: "" });
     alumnoOriginalRef.current = null;
   };
 
@@ -61,140 +80,205 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
   };
 
   const seleccionarAlumno = (a) => {
-    const snap = { id: a.id, matricula: a.matricula, nombre: a.nombre, carrera: a.carrera };
+    const snap = {
+      matricula: a.matricula,
+      usuario: a.usuario || a.matricula,
+      nombre: a.nombreCompleto,
+      carrera: a.carrera
+    };
     alumnoOriginalRef.current = snap;
     setAlumnoForm({ ...snap, contrasena: "" });
   };
 
   const crearAlumno = async (e) => {
     e.preventDefault();
-    const body = {
-      matricula: alumnoForm.matricula,
-      nombre: alumnoForm.nombre,
-      carrera: alumnoForm.carrera,
-    };
-    if (alumnoForm.contrasena) body.contrasena = alumnoForm.contrasena; // default = matricula en API
-    await fetchJSON(`${API}/alumnos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    limpiarAlumnoForm();
-    await cargarAlumnos(alumnoQuery);
-    Swal.fire({ icon: 'success', title: 'Éxito', text: 'Alumno creado' });
+    try {
+      const body = {
+        matricula: alumnoForm.matricula,
+        usuario: alumnoForm.usuario || alumnoForm.matricula,
+        nombreCompleto: alumnoForm.nombre,
+        carrera: alumnoForm.carrera,
+        contrasena: alumnoForm.contrasena || alumnoForm.matricula,
+      };
+      await fetchJSON(`${API}/auth/registrar-alumno`, {
+        method: "POST",
+        body: JSON.stringify(body)
+      });
+      limpiarAlumnoForm();
+      await cargarAlumnos(alumnoQuery);
+      Swal.fire({ icon: 'success', title: 'Éxito', text: 'Alumno creado' });
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+    }
   };
 
   const modificarAlumno = async (e) => {
     e.preventDefault();
-    if (!alumnoForm.id) return;
-    const payload = { nombre: alumnoForm.nombre, carrera: alumnoForm.carrera };
-    if (alumnoForm.contrasena) {
-      payload.nuevaContrasena = alumnoForm.contrasena;
-      payload.usuario = alumnoForm.matricula;
+    if (!alumnoForm.matricula) return;
+    try {
+      const payload = {
+        nombreCompleto: alumnoForm.nombre,
+        carrera: alumnoForm.carrera
+      };
+      await fetchJSON(`${API}/servicios/alumnos/${alumnoForm.matricula}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+
+      if (alumnoForm.contrasena) {
+        await fetchJSON(`${API}/auth/cambiar-contrasena`, {
+          method: "PUT",
+          body: JSON.stringify({
+            usuario: alumnoForm.usuario || alumnoForm.matricula,
+            contrasenaActual: alumnoForm.contrasena,
+            nuevaContrasena: alumnoForm.contrasena,
+          }),
+        });
+      }
+
+      await cargarAlumnos(alumnoQuery);
+      Swal.fire({ icon: 'success', title: 'Éxito', text: 'Alumno modificado' });
+      limpiarAlumnoForm();
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Error', text: error.message });
     }
-    await fetchJSON(`${API}/alumnos/${alumnoForm.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    await cargarAlumnos(alumnoQuery);
-    Swal.fire({ icon: 'success', title: 'Éxito', text: 'Alumno modificado' });
-    limpiarAlumnoForm();
   };
 
-  const modoEditarAlumno = Boolean(alumnoForm.id);
+  const modoEditarAlumno = Boolean(alumnoOriginalRef.current);
 
-  // ===== GRUPOS =====
-  const [grupoForm, setGrupoForm] = useState({ nombre_grupo: "", carrera: "", periodo: "" });
+  const [grupoForm, setGrupoForm] = useState({ nombre_grupo: "", carrera: "", profesor_matricula: "" });
   const [grupos, setGrupos] = useState([]);
   const [gruposQuery, setGruposQuery] = useState("");
   const [expand, setExpand] = useState(new Set());
 
   const cargarGrupos = useCallback(async (q = "") => {
-    const url = q ? `${API}/grupos?q=${encodeURIComponent(q)}` : `${API}/grupos`;
-    setGrupos(await fetchJSON(url));
+    try {
+      const url = q ? `${API}/servicios/grupos?q=${encodeURIComponent(q)}` : `${API}/servicios/grupos`;
+      const data = await fetchJSON(url);
+      setGrupos(data || []);
+    } catch (error) {
+      console.error("Error cargando grupos:", error);
+      setGrupos([]);
+    }
   }, [fetchJSON]);
 
-  useEffect(() => { cargarGrupos(); }, [cargarGrupos]);
+  useEffect(() => {
+    if (activeOption === "Gestionar Grupos" || activeOption === "Registrar Grupos") {
+      cargarGrupos();
+    }
+  }, [cargarGrupos, activeOption]);
+
   useEffect(() => {
     const t = setTimeout(() => { cargarGrupos(gruposQuery); }, 300);
     return () => clearTimeout(t);
   }, [gruposQuery, cargarGrupos]);
 
-  // Refresca la vista de "Gestionar Grupos" (sin F5) y rehidrata los grupos desplegados
   const refreshGestionarGrupos = useCallback(async () => {
-    // fuerza sync con la DB externa (ignora error si el endpoint no existe)
-    await fetchJSON(`${API}/profesores/sync`, { method: "POST" }).catch(() => { });
-    // recarga la lista base (respeta el query actual)
-    const lista = await fetchJSON(
-      gruposQuery ? `${API}/grupos?q=${encodeURIComponent(gruposQuery)}` : `${API}/grupos`
-    );
-    setGrupos(lista);
-
-    // rehidrata detalle de los grupos que están desplegados
-    for (const id of Array.from(expand)) {
-      const det = await fetchJSON(`${API}/grupos/${id}`);
-      setGrupos((gs) =>
-        gs.map((g) =>
-          g.id === id
-            ? {
-              ...g,
-              _detalle: det,
-              profesor_nombre: det?.grupo?.profesor_nombre ?? g.profesor_nombre,
-            }
-            : g
-        )
+    try {
+      const lista = await fetchJSON(
+        gruposQuery ? `${API}/servicios/grupos?q=${encodeURIComponent(gruposQuery)}` : `${API}/servicios/grupos`
       );
+      setGrupos(lista || []);
+
+      for (const id of Array.from(expand)) {
+        try {
+          const det = await fetchJSON(`${API}/servicios/grupos/${id}`);
+          setGrupos((gs) =>
+            gs.map((g) =>
+              g.grupoId === id
+                ? {
+                  ...g,
+                  _detalle: det,
+                  profesor_nombre: det?.grupo?.profesorNombre ?? g.profesor_nombre,
+                }
+                : g
+            )
+          );
+        } catch (error) {
+          console.error("Error cargando detalle del grupo:", error);
+        }
+      }
+    } catch (error) {
+      console.error("Error refrescando grupos:", error);
     }
   }, [fetchJSON, gruposQuery, expand]);
 
-  // Cuando entras a "Gestionar Grupos", refresca todo y rehidrata desplegados
   useEffect(() => {
     if (activeOption === "Gestionar Grupos") {
       refreshGestionarGrupos();
     }
   }, [activeOption, refreshGestionarGrupos]);
 
-
   const handleGrupoInputChange = (f) => (e) =>
     setGrupoForm((s) => ({ ...s, [f]: e.target.value }));
 
   const crearGrupo = async (e) => {
     e.preventDefault();
-    await fetchJSON(`${API}/grupos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(grupoForm) });
-    setGrupoForm({ nombre_grupo: "", carrera: "", periodo: "" });
-    await cargarGrupos(gruposQuery);
-    Swal.fire({ icon: 'success', title: 'Éxito', text: 'Grupo creado' });
+    try {
+      await fetchJSON(`${API}/servicios/grupos`, {
+        method: "POST",
+        body: JSON.stringify({
+          nombreGrupo: grupoForm.nombre_grupo,
+          carrera: grupoForm.carrera,
+          profesorMatricula: grupoForm.profesor_matricula,
+        })
+      });
+      setGrupoForm({ nombre_grupo: "", carrera: "", profesor_matricula: "" });
+      await cargarGrupos(gruposQuery);
+      Swal.fire({ icon: 'success', title: 'Éxito', text: 'Grupo creado' });
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+    }
   };
-
 
   const toggleExpand = async (id) => {
     const next = new Set(expand);
-    if (next.has(id)) { next.delete(id); setExpand(next); return; }
-    const detalle = await fetchJSON(`${API}/grupos/${id}`);
-    setGrupos((gs) => gs.map((g) => (g.id === id ? { ...g, _detalle: detalle } : g)));
-    next.add(id);
-    setExpand(next);
+    if (next.has(id)) {
+      next.delete(id);
+      setExpand(next);
+      return;
+    }
+    try {
+      const detalle = await fetchJSON(`${API}/servicios/grupos/${id}`);
+      setGrupos((gs) => gs.map((g) => (g.grupoId === id ? { ...g, _detalle: detalle } : g)));
+      next.add(id);
+      setExpand(next);
+    } catch (error) {
+      console.error("Error cargando detalle:", error);
+    }
   };
 
-  // ===== Editar grupo (pantalla dedicada) =====
   const [editModeGrupoId, setEditModeGrupoId] = useState(null);
-  const [editGrupoState, setEditGrupoState] = useState({ nombre_grupo: "", carrera: "", periodo: "" });
+  const [editGrupoState, setEditGrupoState] = useState({ nombre_grupo: "", carrera: "", profesor_matricula: "" });
 
-  // Profesores (IDs)
   const [profQuery, setProfQuery] = useState("");
-  const [profesores, setProfesores] = useState([]); // {id, nombre}
+  const [profesores, setProfesores] = useState([]);
   const [profSelId, setProfSelId] = useState(null);
 
-  // Alumnos selección múltiple
   const [alumnosQuery2, setAlumnosQuery2] = useState("");
   const [alumnos2, setAlumnos2] = useState([]);
   const [alumnoSelIds, setAlumnoSelIds] = useState(new Set());
 
   const cargarProfes = useCallback(async (q = "") => {
-    const url = q ? `${API}/profesores?q=${encodeURIComponent(q)}` : `${API}/profesores`;
-    setProfesores(await fetchJSON(url));
+    try {
+      const url = q ? `${API}/servicios/profesores?q=${encodeURIComponent(q)}` : `${API}/servicios/profesores`;
+      const data = await fetchJSON(url);
+      setProfesores(data || []);
+    } catch (error) {
+      console.error("Error cargando profesores:", error);
+      setProfesores([]);
+    }
   }, [fetchJSON]);
 
   const cargarAlumnos2 = useCallback(async (q = "") => {
-    const url = q ? `${API}/alumnos?q=${encodeURIComponent(q)}` : `${API}/alumnos`;
-    setAlumnos2(await fetchJSON(url));
+    try {
+      const url = q ? `${API}/servicios/alumnos?q=${encodeURIComponent(q)}` : `${API}/servicios/alumnos`;
+      const data = await fetchJSON(url);
+      setAlumnos2(data || []);
+    } catch (error) {
+      console.error("Error cargando alumnos:", error);
+      setAlumnos2([]);
+    }
   }, [fetchJSON]);
 
   useEffect(() => {
@@ -208,71 +292,85 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
   }, [alumnosQuery2, cargarAlumnos2]);
 
   const entrarEditarGrupo = async (g) => {
-    const d = await fetchJSON(`${API}/grupos/${g.id}`);
-    setEditModeGrupoId(g.id);
-    setEditGrupoState({
-      nombre_grupo: d.grupo?.nombre_grupo || "",
-      carrera: d.grupo?.carrera || "",
-      periodo: d.grupo?.periodo || "",
-    });
-    setProfSelId(d.grupo?.profesor_id ?? null);
-    setAlumnoSelIds(new Set((d.alumnos || []).map((a) => a.id)));
-    await cargarProfes();
-    await cargarAlumnos2();
+    try {
+      const d = await fetchJSON(`${API}/servicios/grupos/${g.grupoId}`);
+      setEditModeGrupoId(g.grupoId);
+      setEditGrupoState({
+        nombre_grupo: d.grupo?.nombreGrupo || g.nombreGrupo || "",
+        carrera: d.grupo?.carrera || g.carrera || "",
+        profesor_matricula: d.grupo?.profesorMatricula || g.profesorMatricula || "",
+      });
+      setProfSelId(d.grupo?.profesorMatricula || g.profesorMatricula || null);
+      setAlumnoSelIds(new Set((d.alumnos || []).map((a) => a.matricula)));
+      await cargarProfes();
+      await cargarAlumnos2();
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+    }
   };
 
   const salirEditarGrupo = () => {
     setEditModeGrupoId(null);
-    setEditGrupoState({ nombre_grupo: "", carrera: "", periodo: "" });
+    setEditGrupoState({ nombre_grupo: "", carrera: "", profesor_matricula: "" });
     setProfSelId(null);
     setAlumnoSelIds(new Set());
     setProfesores([]);
     setAlumnos2([]);
   };
 
-  const toggleAlumnoEdit = (id) => {
+  const toggleAlumnoEdit = (matricula) => {
     const next = new Set(alumnoSelIds);
-    next.has(id) ? next.delete(id) : next.add(id);
+    next.has(matricula) ? next.delete(matricula) : next.add(matricula);
     setAlumnoSelIds(next);
   };
 
-       const guardarEdicionGrupo = async () => {
-       const gid = editModeGrupoId;
-       // 1) actualizar datos base
-       await fetchJSON(`${API}/grupos/${gid}`, {
-         method: "PUT",
-         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify(editGrupoState),
-       });
-       // 2) profesor (por id si está seleccionado)
-       if (profSelId != null) {
-         await fetchJSON(`${API}/grupos/${gid}/profesor`, {
-           method: "POST",
-           headers: { "Content-Type": "application/json" },
-           body: JSON.stringify({ profesorId: profSelId }),
-         });
-       }
+  const guardarEdicionGrupo = async () => {
+    const gid = editModeGrupoId;
+    try {
+      await fetchJSON(`${API}/servicios/grupos/${gid}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          nombreGrupo: editGrupoState.nombre_grupo,
+          carrera: editGrupoState.carrera,
+          profesorMatricula: profSelId,
+        }),
+      });
 
+      if (profSelId != null) {
+        await fetchJSON(`${API}/servicios/grupos/${gid}/profesor`, {
+          method: "POST",
+          body: JSON.stringify({ profesorMatricula: profSelId }),
+        });
+      }
 
-    // 3) alumnos
-       await fetchJSON(`${API}/grupos/${gid}/alumnos`, {
-         method: "POST",
-         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ alumnosIds: Array.from(alumnoSelIds) }),
-       });
-       // 4) refrescar todo (lista + detalle de desplegados) y plegar el editado
-       await refreshGestionarGrupos();
-       setExpand((prev) => {
-         const n = new Set(prev);
-         n.delete(gid);
-         return n;
-       });
-       Swal.fire({ icon: 'success', title: 'Éxito', text: 'Grupo actualizado' });
-       salirEditarGrupo();
-     };
-     
+      const alumnosArray = Array.from(alumnoSelIds);
+      for (const matricula of alumnosArray) {
+        try {
+          await fetchJSON(`${API}/servicios/inscripciones`, {
+            method: "POST",
+            body: JSON.stringify({
+              grupoId: gid,
+              alumnoMatricula: matricula
+            }),
+          });
+        } catch (error) {
+          console.log("Alumno ya inscrito:", error.message);
+        }
+      }
 
-  // ===== UI =====
+      await refreshGestionarGrupos();
+      setExpand((prev) => {
+        const n = new Set(prev);
+        n.delete(gid);
+        return n;
+      });
+      Swal.fire({ icon: 'success', title: 'Éxito', text: 'Grupo actualizado' });
+      salirEditarGrupo();
+    } catch (error) {
+      Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+    }
+  };
+
   const renderAlumnos = () => (
     <div className="content-section">
       <h2>Alumnos</h2>
@@ -287,7 +385,19 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
               placeholder="Ej: 2024001234"
               disabled={modoEditarAlumno}
             />
-            <FormInput label="Nombre" value={alumnoForm.nombre} onChange={handleAlumnoInputChange("nombre")} placeholder="Nombre completo" />
+            <FormInput
+              label="Usuario"
+              value={alumnoForm.usuario}
+              onChange={handleAlumnoInputChange("usuario")}
+              placeholder="Usuario para login"
+              disabled={modoEditarAlumno}
+            />
+            <FormInput
+              label="Nombre"
+              value={alumnoForm.nombre}
+              onChange={handleAlumnoInputChange("nombre")}
+              placeholder="Nombre completo"
+            />
             <FormInput
               label="Carrera"
               type="select"
@@ -326,12 +436,12 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
           <div className="lista-items">
             {alumnos.map((a) => (
               <div
-                key={a.id}
-                className={`item-card ${alumnoForm.id === a.id ? "selected" : ""}`}
+                key={a.matricula}
+                className={`item-card ${alumnoOriginalRef.current?.matricula === a.matricula ? "selected" : ""}`}
                 onClick={() => seleccionarAlumno(a)}
               >
                 <p><strong>{a.matricula}</strong></p>
-                <p>{a.nombre}</p>
+                <p>{a.nombreCompleto}</p>
                 <p className="item-subtitle">{a.carrera}</p>
               </div>
             ))}
@@ -361,10 +471,10 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
             options={carreras}
           />
           <FormInput
-            label="Periodo"
-            value={grupoForm.periodo}
-            onChange={handleGrupoInputChange("periodo")}
-            placeholder="Ej: 2025-1"
+            label="Matrícula del Profesor"
+            value={grupoForm.profesor_matricula}
+            onChange={handleGrupoInputChange("profesor_matricula")}
+            placeholder="Ej: 24001900"
           />
           <button type="submit" className="btn btn-primary">Registrar Grupo</button>
         </form>
@@ -389,12 +499,12 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
 
           <div className="card">
             {grupos.map((g) => (
-              <div key={g.id} className="grupo-card" onClick={() => toggleExpand(g.id)}>
+              <div key={g.grupoId} className="grupo-card" onClick={() => toggleExpand(g.grupoId)}>
                 <div className="grupo-header">
                   <div>
-                    <strong>{g.nombre_grupo}</strong>
+                    <strong>{g.nombreGrupo}</strong>
                     <span className="grupo-subtitle">
-                      {" "}· {g.carrera}{g.periodo ? ` · ${g.periodo}` : ""}
+                      {" "}· {g.carrera}
                     </span>
                   </div>
                   <button
@@ -406,11 +516,11 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
                   </button>
                 </div>
 
-                {expand.has(g.id) && (
+                {expand.has(g.grupoId) && (
                   <div className="grupo-detalle">
                     <div className="grupo-meta">
                       <div className="meta-badge">Profesor</div>
-                      <div className="meta-value">{g.profesor_nombre || "Sin profesor"}</div>
+                      <div className="meta-value">{g.profesor_nombre || g.profesorMatricula || "Sin profesor"}</div>
                     </div>
 
                     <div className="grupo-meta mt">
@@ -418,8 +528,8 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
                       {g._detalle?.alumnos?.length ? (
                         <div className="pill-list">
                           {g._detalle.alumnos.map((a) => (
-                            <span key={a.id} className="pill">
-                              {a.nombre}
+                            <span key={a.matricula} className="pill">
+                              {a.nombreCompleto}
                               <span className="pill-sub">({a.matricula})</span>
                             </span>
                           ))}
@@ -452,14 +562,14 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
               options={carreras}
             />
             <FormInput
-              label="Periodo"
-              value={editGrupoState.periodo}
-              onChange={(e) => setEditGrupoState({ ...editGrupoState, periodo: e.target.value })}
+              label="Matrícula Profesor"
+              value={profSelId || ""}
+              onChange={(e) => setProfSelId(e.target.value)}
+              placeholder="Matrícula del profesor"
             />
           </div>
 
           <div className="grid grid-2 mt">
-            {/* Profesor (tiles) */}
             <div className="card light">
               <label className="form-label">Profesor</label>
               <input
@@ -471,19 +581,18 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
               <div className="tile-grid">
                 {profesores.map((p) => (
                   <div
-                    key={p.id}
-                    className={`tile ${profSelId === p.id ? "tile-on" : ""}`}
-                    onClick={() => setProfSelId(p.id)}
-                    title={p.nombre}
+                    key={p.matricula}
+                    className={`tile ${profSelId === p.matricula ? "tile-on" : ""}`}
+                    onClick={() => setProfSelId(p.matricula)}
+                    title={p.nombreCompleto}
                   >
-                    <div className="tile-title">{p.nombre}</div>
-                    <div className="tile-sub">ID: {p.id}</div>
+                    <div className="tile-title">{p.nombreCompleto}</div>
+                    <div className="tile-sub">{p.matricula}</div>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Alumnos (chips) */}
             <div className="card light">
               <label className="form-label">Alumnos</label>
               <input
@@ -494,16 +603,16 @@ const ServiciosEscolaresDashboard = ({ user, onLogout }) => {
               />
               <div className="chiplist">
                 {alumnos2.map((a) => {
-                  const on = alumnoSelIds.has(a.id);
+                  const on = alumnoSelIds.has(a.matricula);
                   return (
                     <button
-                      key={a.id}
+                      key={a.matricula}
                       type="button"
                       className={`chip2 ${on ? "chip2-on" : ""}`}
-                      onClick={() => toggleAlumnoEdit(a.id)}
-                      title={`${a.nombre} (${a.matricula})`}
+                      onClick={() => toggleAlumnoEdit(a.matricula)}
+                      title={`${a.nombreCompleto} (${a.matricula})`}
                     >
-                      {a.nombre} <span className="chip2-sub">({a.matricula})</span>
+                      {a.nombreCompleto} <span className="chip2-sub">({a.matricula})</span>
                     </button>
                   );
                 })}

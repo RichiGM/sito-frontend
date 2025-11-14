@@ -1,228 +1,402 @@
-import { useState, useEffect } from "react"
-import Navbar from "../components/Navbar"
-import Sidebar from "../components/Sidebar"
-import FormInput from "../components/FormInput"
-import "./RecursosHumanosDashboard.css"
-
-const API_BASE = "http://localhost:8080/api/profesores"
+import { useState, useEffect } from "react";
+import Navbar from "../components/Navbar";
+import Sidebar from "../components/Sidebar";
+import FormInput from "../components/FormInput";
+import Swal from 'sweetalert2';
+import "./RecursosHumanosDashboard.css";
 
 const RecursosHumanosDashboard = ({ user, onLogout }) => {
-  const [activeOption, setActiveOption] = useState("Registrar Profesores")
-  const sidebarOptions = ["Registrar Profesores", "Cambiar Contraseña"]
+  const [activeOption, setActiveOption] = useState("Registrar Profesores");
+  const sidebarOptions = ["Registrar Profesores", "Cambiar Contraseña"];
 
-  const [profesores, setProfesores] = useState([])
+  const [profesores, setProfesores] = useState([]);
   const [profesorForm, setProfesorForm] = useState({
-    numeroEmpleado: "",
-    nombre: "",
-    puesto: "Personal de RH",
-    usuarioId: ""
-  })
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
-  const [editando, setEditando] = useState(null)
+    matricula: "",
+    usuario: "",
+    contrasena: "",
+    nombreCompleto: ""
+  });
+  const [loading, setLoading] = useState(false);
+  const [editando, setEditando] = useState(null);
 
-  const [passwordError, setPasswordError] = useState("")
-  const [passwordLoading, setPasswordLoading] = useState(false)
+  const API_BASE = "http://localhost:8080/api/rh";
 
+  const getAuthHeaders = () => ({
+    "Authorization": `Bearer ${localStorage.getItem("token")}`,
+    "Content-Type": "application/json"
+  });
 
-  const puestoOptions = ["Personal de RH", "Servicios Escolares", "Profesor"]
-
-  // Fetch profesores desde el backend
   const fetchProfesores = async () => {
-    setLoading(true)
-    setError("")
+    setLoading(true);
     try {
-      const res = await fetch(API_BASE)
-      if (!res.ok) throw new Error(`Error ${res.status}`)
-      const data = await res.json()
-      setProfesores(Array.isArray(data) ? data : [])
-    } catch (err) {
-      setError("No se pudieron cargar los profesores: " + err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+      const res = await fetch(`${API_BASE}/profesores`, {
+        headers: getAuthHeaders()
+      });
 
-  // Manejar inputs del formulario
-  const handleProfesorInputChange = (field) => (e) => {
-    setProfesorForm({ ...profesorForm, [field]: e.target.value })
-  }
-
-  // Guardar o actualizar profesor
-  const guardarProfesor = async (e) => {
-    e.preventDefault()
-    setLoading(true)
-    setError("")
-    try {
-      if (editando) {
-        // PUT para actualizar
-        const res = await fetch(`${API_BASE}/${editando}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(profesorForm)
-        })
-        if (!res.ok) throw new Error(`Error ${res.status}`)
-        setEditando(null)
-      } else {
-        // POST para crear
-        const res = await fetch(API_BASE, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(profesorForm)
-        })
-        if (!res.ok) throw new Error(`Error ${res.status}`)
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || `Error ${res.status}`);
       }
-      setProfesorForm({ numeroEmpleado: "", nombre: "", puesto: "Personal de RH", usuarioId: "" })
-      fetchProfesores()
-    } catch (err) {
-      setError("No se pudo guardar el profesor: " + err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
 
-  // Editar profesor
+      const data = await res.json();
+      setProfesores(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Error fetching profesores:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cargar profesores',
+        text: err.message,
+        confirmButtonText: 'Reintentar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          fetchProfesores();
+        }
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleProfesorInputChange = (field) => (e) => {
+    setProfesorForm({ ...profesorForm, [field]: e.target.value });
+  };
+
+  const limpiarForm = () => {
+    setProfesorForm({ matricula: "", usuario: "", contrasena: "", nombreCompleto: "" });
+    setEditando(null);
+  };
+
+  const guardarProfesor = async (e) => {
+    e.preventDefault();
+
+    if (!profesorForm.matricula || !profesorForm.usuario || !profesorForm.nombreCompleto) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Campos incompletos',
+        text: 'Por favor llena todos los campos requeridos'
+      });
+      return;
+    }
+
+    if (!editando && !profesorForm.contrasena) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Falta contraseña',
+        text: 'Debes ingresar una contraseña para el nuevo profesor'
+      });
+      return;
+    }
+
+    if (profesorForm.contrasena && profesorForm.contrasena.length < 6) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Contraseña muy corta',
+        text: 'La contraseña debe tener al menos 6 caracteres'
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      let url, method;
+
+      if (editando) {
+        url = `${API_BASE}/profesores/${editando.matricula}`;
+        method = "PUT";
+      } else {
+        url = "http://localhost:8080/api/auth/registrar-profesor";
+        method = "POST";
+      }
+
+      const res = await fetch(url, {
+        method,
+        headers: getAuthHeaders(),
+        body: JSON.stringify(profesorForm)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || `Error ${res.status}`);
+      }
+
+      limpiarForm();
+      await fetchProfesores();
+
+      Swal.fire({
+        icon: 'success',
+        title: editando ? 'Profesor actualizado' : 'Profesor registrado',
+        text: `El profesor ${profesorForm.nombreCompleto} ha sido ${editando ? 'actualizado' : 'registrado'} exitosamente`,
+        timer: 2000,
+        showConfirmButton: false
+      });
+
+    } catch (err) {
+      console.error("Error guardando profesor:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al guardar',
+        text: err.message
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const editarProfesor = (profesor) => {
     setProfesorForm({
-      numeroEmpleado: profesor.numeroEmpleado,
-      nombre: profesor.nombre,
-      puesto: profesor.puesto,
-      usuarioId: profesor.usuario?.id || ""
-    })
-    setEditando(profesor.id)
-  }
+      matricula: profesor.matricula,
+      usuario: profesor.usuario || profesor.matricula,
+      contrasena: "",
+      nombreCompleto: profesor.nombreCompleto
+    });
+    setEditando(profesor);
+  };
 
-  // Eliminar profesor
-  const eliminarProfesor = async (id) => {
-    setLoading(true)
-    setError("")
+  const eliminarProfesor = async (matricula, nombreCompleto) => {
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: '¿Eliminar profesor?',
+      html: `<p>¿Estás seguro de eliminar a:</p><p><strong>${nombreCompleto}</strong></p><p>Matrícula: ${matricula}</p>`,
+      showCancelButton: true,
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6'
+    });
+
+    if (!result.isConfirmed) return;
+
+    setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/${id}`, { method: "DELETE" })
-      if (!res.ok) throw new Error(`Error ${res.status}`)
-      fetchProfesores()
+      const res = await fetch(`${API_BASE}/profesores/${matricula}`, {
+        method: "DELETE",
+        headers: getAuthHeaders()
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || `Error ${res.status}`);
+      }
+
+      await fetchProfesores();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Profesor eliminado',
+        text: `${nombreCompleto} ha sido eliminado del sistema`,
+        timer: 2000,
+        showConfirmButton: false
+      });
+
     } catch (err) {
-      setError("No se pudo eliminar el profesor: " + err.message)
+      console.error("Error eliminando profesor:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al eliminar',
+        text: err.message
+      });
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  } 
-  // Cambiar contraseña
-const handleCambiarPassword = async (e) => {
-  e.preventDefault()
+  };
 
-  const formData = new FormData(e.target)
-  const nuevaPassword = formData.get("nuevaPassword")
-  const confirmPassword = formData.get("confirmPassword")
+  const handleCambiarPassword = async (e) => {
+    e.preventDefault();
 
-  if (nuevaPassword !== confirmPassword) {
-    setError("Las contraseñas no coinciden")
-    return
-  }
-  if (nuevaPassword.length < 6) {
-    setError("La contraseña debe tener al menos 6 caracteres")
-    return
-  }
+    const formData = new FormData(e.target);
+    const contrasenaActual = formData.get("contrasenaActual");
+    const nuevaPassword = formData.get("nuevaPassword");
+    const confirmPassword = formData.get("confirmPassword");
 
-  setLoading(true)
-  setError("")
-  try {
-    const response = await fetch("http://localhost:8080/api/auth/cambiar-contrasena", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        usuario: user.usuario,        // ⚠️ Usa el usuario logueado
-        nuevaContrasena: nuevaPassword
-      })
-    })
-
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error || `Error ${response.status}`)
+    if (nuevaPassword !== confirmPassword) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Las contraseñas no coinciden',
+        text: 'Por favor verifica que ambas contraseñas sean iguales'
+      });
+      return;
     }
 
-    e.target.reset()
-    alert("✅ Contraseña actualizada correctamente")
-  } catch (err) {
-    setError(`❌ Error al cambiar la contraseña: ${err.message}`)
-    console.error(err)
-  } finally {
-    setLoading(false)
-  }
-}
+    if (nuevaPassword.length < 6) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Contraseña muy corta',
+        text: 'La contraseña debe tener al menos 6 caracteres'
+      });
+      return;
+    }
 
+    setLoading(true);
+    try {
+      const response = await fetch("http://localhost:8080/api/auth/cambiar-contrasena", {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          usuario: user.usuario,
+          contrasenaActual,
+          nuevaContrasena: nuevaPassword
+        })
+      });
 
-  // Cargar profesores al iniciar o al cambiar opción
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Error ${response.status}`);
+      }
+
+      e.target.reset();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Contraseña actualizada',
+        text: 'Tu contraseña ha sido cambiada exitosamente',
+        timer: 2000,
+        showConfirmButton: false
+      });
+
+    } catch (err) {
+      console.error("Error changing password:", err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al cambiar contraseña',
+        text: err.message
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (activeOption === "Registrar Profesores") fetchProfesores()
-  }, [activeOption])
+    const initData = async () => {
+      if (activeOption === "Registrar Profesores") {
+        await fetchProfesores();
+      }
+    };
+
+    const timeoutId = setTimeout(() => {
+      initData();
+    }, 100);
+
+    return () => clearTimeout(timeoutId);
+  }, []);
+
+  useEffect(() => {
+    if (activeOption === "Registrar Profesores") {
+      limpiarForm();
+      fetchProfesores();
+    }
+  }, [activeOption]);
 
   const renderContent = () => {
-    if (loading) return <p>Cargando {activeOption.toLowerCase()}...</p>
-    if (error) return <p className="error-message">{error}</p>
+    if (loading && profesores.length === 0 && activeOption === "Registrar Profesores") {
+      return (
+        <div className="content-section">
+          <div className="loading">
+            <div className="spinner"></div>
+            <p>Cargando profesores...</p>
+          </div>
+        </div>
+      );
+    }
 
     switch (activeOption) {
       case "Registrar Profesores":
         return (
           <div className="content-section">
+            <h2>Gestión de Profesores</h2>
             <div className="grid grid-2">
               <div className="card">
                 <h3>{editando ? "Editar Profesor" : "Nuevo Profesor"}</h3>
                 <form onSubmit={guardarProfesor}>
                   <FormInput
-                    label="Número de Empleado"
-                    value={profesorForm.numeroEmpleado}
-                    onChange={handleProfesorInputChange("numeroEmpleado")}
-                    placeholder="Ej: EMP001"
+                    label="Matrícula *"
+                    value={profesorForm.matricula}
+                    onChange={handleProfesorInputChange("matricula")}
+                    placeholder="Ej: 24001900"
+                    disabled={editando !== null || loading}
                   />
                   <FormInput
-                    label="Nombre Completo"
-                    value={profesorForm.nombre}
-                    onChange={handleProfesorInputChange("nombre")}
+                    label="Usuario *"
+                    value={profesorForm.usuario}
+                    onChange={handleProfesorInputChange("usuario")}
+                    placeholder="Ej: profesor1"
+                    disabled={editando !== null || loading}
+                  />
+                  <FormInput
+                    label={editando ? "Contraseña (opcional)" : "Contraseña *"}
+                    type="password"
+                    value={profesorForm.contrasena}
+                    onChange={handleProfesorInputChange("contrasena")}
+                    placeholder={editando ? "Dejar vacío para no cambiar" : "Contraseña inicial"}
+                    disabled={loading}
+                  />
+                  <FormInput
+                    label="Nombre Completo *"
+                    value={profesorForm.nombreCompleto}
+                    onChange={handleProfesorInputChange("nombreCompleto")}
                     placeholder="Nombre completo del profesor"
+                    disabled={loading}
                   />
-                  <div className="form-group">
-                    <label className="form-label">Puesto</label>
-                    <select
-                      className="form-input"
-                      value={profesorForm.puesto}
-                      onChange={handleProfesorInputChange("puesto")}
+                  <div className="row gap">
+                    <button
+                      type="submit"
+                      className="btn btn-primary"
+                      disabled={loading}
                     >
-                      {puestoOptions.map((puesto) => (
-                        <option key={puesto} value={puesto}>{puesto}</option>
-                      ))}
-                    </select>
+                      {loading ? "Guardando..." : (editando ? "💾 Actualizar Profesor" : "➕ Registrar Profesor")}
+                    </button>
+                    {editando && (
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={limpiarForm}
+                        disabled={loading}
+                      >
+                        Cancelar
+                      </button>
+                    )}
                   </div>
-                  <FormInput
-                    label="ID Usuario"
-                    value={profesorForm.usuarioId}
-                    onChange={handleProfesorInputChange("usuarioId")}
-                    placeholder="ID del usuario en el sistema"
-                  />
-                  <button type="submit" className="btn btn-primary">
-                    {editando ? "Actualizar Profesor" : "Registrar Profesor"}
-                  </button>
                 </form>
               </div>
 
               <div className="card">
-                <h3>Profesores Registrados</h3>
-                <div className="lista-items">
-                  {profesores.map((profesor) => (
-                    <div key={profesor.id} className="item-card">
-                      <p><strong>{profesor.numeroEmpleado}</strong></p>
-                      <p>{profesor.nombre}</p>
-                      <p className="item-subtitle">{profesor.puesto}</p>
-                      <div className="item-actions">
-                        <button className="btn btn-secondary btn-sm" onClick={() => editarProfesor(profesor)}>Editar</button>
-                        <button className="btn btn-danger btn-sm" onClick={() => eliminarProfesor(profesor.id)}>Eliminar</button>
+                <h3>Profesores Registrados ({profesores.length})</h3>
+                {profesores.length === 0 ? (
+                  <div className="empty-state">
+                    <p>👨‍🏫 No hay profesores registrados</p>
+                    <small>Registra el primer profesor usando el formulario</small>
+                  </div>
+                ) : (
+                  <div className="lista-items">
+                    {profesores.map((profesor) => (
+                      <div key={profesor.matricula} className="item-card">
+                        <p><strong>{profesor.matricula}</strong></p>
+                        <p>{profesor.nombreCompleto}</p>
+                        <p className="item-subtitle">{profesor.puesto}</p>
+                        <div className="item-actions">
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => editarProfesor(profesor)}
+                            disabled={loading}
+                          >
+                            ✏️ Editar
+                          </button>
+                          <button
+                            className="btn btn-danger btn-sm"
+                            onClick={() => eliminarProfesor(profesor.matricula, profesor.nombreCompleto)}
+                            disabled={loading}
+                          >
+                            🗑️ Eliminar
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
-        )
+        );
+
       case "Cambiar Contraseña":
         return (
           <div className="content-section">
@@ -230,12 +404,24 @@ const handleCambiarPassword = async (e) => {
             <div className="card" style={{ maxWidth: "500px" }}>
               <form onSubmit={handleCambiarPassword}>
                 <div className="form-group">
+                  <label className="form-label">Contraseña Actual</label>
+                  <input
+                    type="password"
+                    name="contrasenaActual"
+                    className="form-input"
+                    required
+                    minLength="6"
+                    placeholder="Ingresa tu contraseña actual"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="form-group">
                   <label className="form-label">Nueva Contraseña</label>
-                  <input 
-                    type="password" 
+                  <input
+                    type="password"
                     name="nuevaPassword"
-                    className="form-input" 
-                    required 
+                    className="form-input"
+                    required
                     minLength="6"
                     placeholder="Mínimo 6 caracteres"
                     disabled={loading}
@@ -243,39 +429,44 @@ const handleCambiarPassword = async (e) => {
                 </div>
                 <div className="form-group">
                   <label className="form-label">Confirmar Nueva Contraseña</label>
-                  <input 
-                    type="password" 
+                  <input
+                    type="password"
                     name="confirmPassword"
-                    className="form-input" 
-                    required 
+                    className="form-input"
+                    required
                     minLength="6"
                     placeholder="Repite la contraseña"
                     disabled={loading}
                   />
                 </div>
-                
-                {error && activeOption === "Cambiar Contraseña" && (
-                  <div className="error-message" style={{marginBottom: '15px'}}>
-                    {error}
-                  </div>
-                )}
-                
-                <button 
-                  type="submit" 
-                  className="btn btn-primary" 
+
+                <button
+                  type="submit"
+                  className="btn btn-primary"
                   disabled={loading}
-                  style={{width: '100%'}}
+                  style={{ width: '100%' }}
                 >
                   {loading ? "🔄 Actualizando..." : "✅ Actualizar Contraseña"}
                 </button>
               </form>
             </div>
           </div>
-        )
+        );
 
       default:
-        return null
+        return null;
     }
+  };
+
+  if (!user) {
+    return (
+      <div className="dashboard">
+        <div className="error-message">
+          <h2>Error: No se encontraron datos del usuario</h2>
+          <button onClick={onLogout}>Volver al Login</button>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -287,16 +478,15 @@ const handleCambiarPassword = async (e) => {
           <div className="user-info-card">
             <h2>Recursos Humanos</h2>
             <div className="user-details">
-              <p><strong>Nombre:</strong> {user.nombre}</p>
-              <p><strong>Puesto:</strong> {user.puesto}</p>
+              <p><strong>Usuario:</strong> {user.usuario}</p>
+              <p><strong>Puesto:</strong> RECURSOS_HUMANOS</p>
             </div>
           </div>
           {renderContent()}
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default RecursosHumanosDashboard
-
+export default RecursosHumanosDashboard;
